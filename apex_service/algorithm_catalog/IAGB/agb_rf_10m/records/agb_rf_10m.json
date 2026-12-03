@@ -1,0 +1,76 @@
+{
+  "id": "agb_rf_10m",
+  "type": "Feature",
+  "properties": {
+    "title": "Above-ground biomass, 10 m, random forest",
+    "description": "Above-ground biomass (AGB) on the 10 m Sentinel-2 grid from a random forest (Sentinel-1/2, terrain, soil moisture, land cover).",
+    "keywords": [
+      "Biomass, Sentinel-1, Sentinel-2"
+    ],
+    "themes": [],
+    "license": "LicenseRef-IABG-Proprietary",
+    "contacts": [
+      {
+        "name": "Jose Cortes",
+        "emails": [
+          {
+            "value": "cortes-resendiz@iabg.de"
+          }
+        ],
+        "roles": [
+          "principal investigator"
+        ]
+      }
+    ],
+    "formats": [
+      {
+        "name": "GeoTIFF"
+      }
+    ],
+    "cost_estimate": "5",
+    "cost_units": "1 credit(s) per km2>",
+    "created": "20261201",
+    "updated": "20261201",
+    "visibility": "private"
+  },
+  "links": [
+    {
+      "rel": "application",
+      "type": "application/json",
+      "title": "openEO Process Definition (UDP)",
+      "href": "https://raw.github.com/jcortesr/eocm/releases/tag/v0.1.0openeo_udp/agb_rf_10m.json"
+    },
+    {
+      "rel": "service",
+      "type": "application/json",
+      "title": "openEO CDSE federation",
+      "href": "https://openeofed.dataspace.copernicus.eu"
+    },
+    {
+      "rel": "about",
+      "type": "text/markdown",
+      "title": "Documentation",
+      "href": "https://raw.github.com/jcortesr/eocm/releases/tag/v0.1.0openeo_udp/agb_rf_10m.md"
+    },
+    {
+      "rel": "code",
+      "type": "text/html",
+      "title": "Source code",
+      "href": "https://github.com/jcortesr/eocm"
+    },
+    {
+      "rel": "example",
+      "type": "application/json",
+      "title": "Example output (STAC)",
+      "href": "<STAC item URL>"
+    },
+    {
+      "rel": "provider",
+      "href": "../../record.json"
+    },
+    {
+      "rel": "platform",
+      "href": "../../../../platform_catalog/<platform>.json"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+# to extract features, train and package the model
+openeo>=0.54
+scikit-learn
+skl2onnx
+onnxruntime
+pandas
+numpy
+scipy
+matplotlib

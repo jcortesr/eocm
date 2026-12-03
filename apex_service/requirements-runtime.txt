@@ -1,0 +1,4 @@
+# runs inside the openEO job (provided by the ONNX archive, not installed by you)
+onnxruntime
+numpy
+xarray
