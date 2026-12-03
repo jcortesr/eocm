@@ -2140,19 +2140,7 @@
         ],
         "id": "COPERNICUS_30",
         "spatial_extent": {
-          "crs": "EPSG:4326",
-          "west": {
-            "from_node": "demextent_west"
-          },
-          "south": {
-            "from_node": "demextent_south"
-          },
-          "east": {
-            "from_node": "demextent_east"
-          },
-          "north": {
-            "from_node": "demextent_north"
-          }
+          "from_parameter": "spatial_extent"
         },
         "temporal_extent": null
       }
@@ -2233,7 +2221,7 @@
                   "from_parameter": "data"
                 },
                 "runtime": "Python",
-                "udf": "\nimport numpy as np\nimport xarray as xr\n\ndef apply_datacube(cube: xr.DataArray, context: dict) -> xr.DataArray:\n    if \"t\" in cube.dims:\n        cube = cube.isel(t=0, drop=True)\n    z = cube.isel(bands=0).transpose(\"y\", \"x\").values.astype(\"float64\")\n    dx = abs(float(cube.x[1] - cube.x[0]))\n    dy = abs(float(cube.y[1] - cube.y[0]))\n\n    # 8 neighbours of every interior cell (row 0 = north)\n    a, b, c = z[:-2, :-2], z[:-2, 1:-1], z[:-2, 2:]\n    d, e, f = z[1:-1, :-2], z[1:-1, 1:-1], z[1:-1, 2:]\n    g, h, i = z[2:, :-2], z[2:, 1:-1], z[2:, 2:]\n\n    # Horn (1981) gradients, as used by terra\n    dz_east = ((c + 2 * f + i) - (a + 2 * d + g)) / (8 * dx)\n    dz_north = ((a + 2 * b + c) - (g + 2 * h + i)) / (8 * dy)\n    slope = np.degrees(np.arctan(np.sqrt(dz_east ** 2 + dz_north ** 2)))\n    aspect = np.degrees(np.arctan2(-dz_east, -dz_north)) % 360.0   # compass degrees, downslope direction\n    aspect = np.where(slope == 0, 0.0, aspect)                      # flat cells: terra gives NA, we use 0\n\n    nb_mean = (a + b + c + d + f + g + h + i) / 8.0\n    tpi = e - nb_mean\n    tri = (np.abs(a - e) + np.abs(b - e) + np.abs(c - e) + np.abs(d - e) +\n           np.abs(f - e) + np.abs(g - e) + np.abs(h - e) + np.abs(i - e)) / 8.0\n\n    out = np.full((4,) + z.shape, np.nan, dtype=\"float32\")\n    for k, arr in enumerate([slope, aspect, tpi, tri]):\n        out[k, 1:-1, 1:-1] = arr\n    return xr.DataArray(out, dims=(\"bands\", \"y\", \"x\"),\n                        coords={\"bands\": [\"slope\", \"aspect\", \"tpi\", \"tri\"], \"y\": cube.y, \"x\": cube.x})\n"
+                "udf": "\nimport numpy as np\nimport xarray as xr\n\ndef apply_datacube(cube: xr.DataArray, context: dict) -> xr.DataArray:\n    if \"t\" in cube.dims:\n        cube = cube.isel(t=0, drop=True)\n    z = cube.isel(bands=0).transpose(\"y\", \"x\").values.astype(\"float64\")\n    z = np.pad(z, 1, mode=\"reflect\", reflect_type=\"odd\")\n    dx = abs(float(cube.x[1] - cube.x[0]))\n    dy = abs(float(cube.y[1] - cube.y[0]))\n\n    # 8 neighbours of every interior cell (row 0 = north)\n    a, b, c = z[:-2, :-2], z[:-2, 1:-1], z[:-2, 2:]\n    d, e, f = z[1:-1, :-2], z[1:-1, 1:-1], z[1:-1, 2:]\n    g, h, i = z[2:, :-2], z[2:, 1:-1], z[2:, 2:]\n\n    # Horn (1981) gradients, as used by terra\n    dz_east = ((c + 2 * f + i) - (a + 2 * d + g)) / (8 * dx)\n    dz_north = ((a + 2 * b + c) - (g + 2 * h + i)) / (8 * dy)\n    slope = np.degrees(np.arctan(np.sqrt(dz_east ** 2 + dz_north ** 2)))\n    aspect = np.degrees(np.arctan2(-dz_east, -dz_north)) % 360.0   # compass degrees, downslope direction\n    aspect = np.where(slope == 0, 0.0, aspect)                      # flat cells: terra gives NA, we use 0\n\n    nb_mean = (a + b + c + d + f + g + h + i) / 8.0\n    tpi = e - nb_mean\n    tri = (np.abs(a - e) + np.abs(b - e) + np.abs(c - e) + np.abs(d - e) +\n           np.abs(f - e) + np.abs(g - e) + np.abs(h - e) + np.abs(i - e)) / 8.0\n\n    out = np.full((4,) + z.shape, np.nan, dtype=\"float32\")\n    for k, arr in enumerate([slope, aspect, tpi, tri]):\n        out[k, 1:-1, 1:-1] = arr\n    out = out[:, 1:-1, 1:-1]\n    return xr.DataArray(out, dims=(\"bands\", \"y\", \"x\"),\n                        coords={\"bands\": [\"slope\", \"aspect\", \"tpi\", \"tri\"], \"y\": cube.y, \"x\": cube.x})\n"
               },
               "result": true
             }
@@ -2532,7 +2520,7 @@
                   "year": {
                     "from_parameter": "year"
                   },
-                  "year_min": 2022
+                  "year_min": 2021
                 },
                 "data": {
                   "from_parameter": "data"
@@ -2559,83 +2547,11 @@
         ]
       },
       "result": true
-    },
-    "demextent_get_west": {
-      "process_id": "array_element",
-      "arguments": {
-        "data": {
-          "from_parameter": "spatial_extent"
-        },
-        "label": "west"
-      }
-    },
-    "demextent_west": {
-      "process_id": "subtract",
-      "arguments": {
-        "x": {
-          "from_node": "demextent_get_west"
-        },
-        "y": 0.002
-      }
-    },
-    "demextent_get_south": {
-      "process_id": "array_element",
-      "arguments": {
-        "data": {
-          "from_parameter": "spatial_extent"
-        },
-        "label": "south"
-      }
-    },
-    "demextent_south": {
-      "process_id": "subtract",
-      "arguments": {
-        "x": {
-          "from_node": "demextent_get_south"
-        },
-        "y": 0.002
-      }
-    },
-    "demextent_get_east": {
-      "process_id": "array_element",
-      "arguments": {
-        "data": {
-          "from_parameter": "spatial_extent"
-        },
-        "label": "east"
-      }
-    },
-    "demextent_east": {
-      "process_id": "add",
-      "arguments": {
-        "x": {
-          "from_node": "demextent_get_east"
-        },
-        "y": 0.002
-      }
-    },
-    "demextent_get_north": {
-      "process_id": "array_element",
-      "arguments": {
-        "data": {
-          "from_parameter": "spatial_extent"
-        },
-        "label": "north"
-      }
-    },
-    "demextent_north": {
-      "process_id": "add",
-      "arguments": {
-        "x": {
-          "from_node": "demextent_get_north"
-        },
-        "y": 0.002
-      }
     }
   },
   "id": "agb_rf_10m",
   "summary": "Above-ground biomass (AGB) on the 10 m Sentinel-2 grid from a random forest (Sentinel-1/2, terrain, soil moisture, land cover).",
-  "description": "# agb_rf_10m v0.1.0\n\nAbove-ground biomass (AGB) on the 10 m Sentinel-2 grid from a random forest (Sentinel-1/2, terrain, soil moisture, land cover).\n\n## Description\n\nFor the area given in `spatial_extent` and the year given in `year`, the service builds 10 m predictors from July to\nOctober of the **previous** year (`year` 2026 uses July-October 2025, `year` 2021 uses July-October 2020):\n\n- **Sentinel-2 L2A** monthly median of B02, B03, B04, B08 and NDVI (clouds and shadows masked with the SCL dilation mask)\n- **Sentinel-1** global mosaics: VV, VH, VV/VH ratio and RVI, monthly median\n- **Copernicus DEM 30 m**: elevation, slope, aspect, TPI, TRI and gradients (computed on a 30 m UTM grid, resampled to 10 m)\n- **CLMS soil moisture 1 km** (ssm, monthly median), **ESA WorldCover 2021** and **CLMS CLC+ LULUCF 2023**\n\nand applies a random forest regression (scikit-learn, exported to ONNX, run inside the job with onnxruntime) pixel by\npixel. The result is a data cube with one band, `agb`, on the Sentinel-2 10 m grid. The predictor list and order are in\n`feature_names.json` of the model package.\n\n**Parameters**\n- `spatial_extent`: bounding box, EPSG:4326.\n- `year`: integer, the map year. The data are from July-October of `year - 1`. Valid from **2022** (the input\n  datasets start later than that for earlier years) up to the latest year whose July-October is complete. Years outside\n  that range fail with an explanatory message. The model can be run for any such year, for example every 5 years\n  (2021, 2026, ...).\n\n**Output**: a raster data cube (band `agb`). The process does not end with `save_result`, so you choose the format.\n\n## Dependencies\n\nAll input data come from openEO collections of the platform, nothing is uploaded by the user:\n\n| collection | temporal coverage | follows `year` |\n|---|---|---|\n| CLMS_CLCPLUS_LULUCF_INSTANCE_EUROPE_100M_YEARLY_V1 | 2018-01-01 to 2023-12-31 | no (fixed layer) |\n| CLMS_SSM_EUROPE_1KM_DAILY_V1 | 2014-10-04 to open | yes |\n| COPERNICUS_30 | 2010-12-12 to 2015-01-16 | no (fixed layer) |\n| ESA_WORLDCOVER_10M_2021_V2 | 2021-01-01 to 2021-12-31 | no (fixed layer) |\n| SENTINEL1_GLOBAL_MOSAICS | 2020-01-01 to open | yes |\n| SENTINEL2_L2A | 2015-06-27 to open | yes |\n\nTwo files are loaded by the job from public URLs, and are the only external dependencies besides the collections:\nthe trained model `https://github.com/jcortesr/eocm/releases/download/v0.1.0/agb_rf_model.zip` (ONNX, this repository's release) and the ONNX runtime archive\n`https://s3.waw3-1.cloudferro.com/swift/v1/project_dependencies/onnx_deps_python311.zip` (provided by CDSE). They are passed to the job through the default job options of this process\n(`udf-dependency-archives`). If the platform ignores default job options, pass the same `job_options` yourself, as in\nthe example below.\n\n## Performance characteristics\n\nValidation on 327 field points of 6 measured tiles. Leave-one-tile-out means the model predicts a tile it has never seen, which is the situation of the service:\n\n```\n                                n     rmse      mae    bias     r2  spearman\nleave-one-tile-out          327.0  676.655  287.096 -13.823  0.395     0.765\nrandom 5-fold (optimistic)  327.0  645.388  276.951  19.134  0.450     0.793\n```\n\nPer held-out tile:\n\n```\n       n  mean_obs  mean_pred     bias      rmse      mae  rmse_mean_baseline       r2  spearman\ntile                                                                                            \n5     45  1156.268    845.514 -310.754  1160.985  751.977            1408.051   -0.066     0.105\n6     75  1157.476   1248.698   91.222  1088.180  764.606            1445.943    0.004     0.238\n7     28     0.519      7.855    7.336    22.644    7.461             464.903 -674.018     0.078\n9     84     1.416      3.034    1.618     6.500    2.344             570.836  -15.284    -0.075\n19     7     5.644     47.820   42.176    52.391   42.176             429.172 -199.122     0.214\n20    88     1.816     24.380   22.564    49.830   22.671             579.842 -876.562    -0.096\n```\n\nCost and run time: TODO, fill in from a finished job (`job.describe()[\"costs\"]` and `[\"usage\"]`) for a known area,\nfor example \"about N credits per 25 km2\".\n\n## Examples\n\n```python\nimport openeo\n\nconn = openeo.connect(\"https://openeofed.dataspace.copernicus.eu\").authenticate_oidc()\ncube = conn.datacube_from_process(\n    \"agb_rf_10m\",\n    namespace=\"https://raw.github.com/jcortesr/eocm/releases/tag/v0.1.0openeo_udp/agb_rf_10m.json\",\n    spatial_extent={\"west\": -2.60, \"south\": 41.80, \"east\": -2.55, \"north\": 41.84, \"crs\": \"EPSG:4326\"},\n    year=2026,                                   # uses July-October 2025\n)\njob = cube.execute_batch(\n    outputfile=\"agb.tif\",\n    job_options={\n    \"udf-dependency-archives\": [\n        \"https://s3.waw3-1.cloudferro.com/swift/v1/project_dependencies/onnx_deps_python311.zip#onnx_deps\",\n        \"https://github.com/jcortesr/eocm/releases/download/v0.1.0/agb_rf_model.zip#onnx_models\"\n    ],\n    \"driver-memory\": \"4g\",\n    \"executor-memory\": \"2g\",\n    \"python-memory\": \"3g\"\n},   # only needed if the platform ignores the defaults\n)\n```\n\nExample output with STAC metadata: TODO (publish the result of one run, for example the benchmark area, and link its\nSTAC item here and in the catalogue record as the `example` link).\n\n## Literature\n\nTODO: references for the field data, the predictors and the method (random forest: Breiman, 2001).\n\n## Known limitations\n\n- Trained on the measured tiles of one region and one year (July-October 2025). Applying it to other regions,\n  other forest types or other years is extrapolation: the validation above is per unseen tile, but not per year.\n  Differences between two years also contain weather and phenology effects, not only biomass change.\n- The land cover predictors do not change with `year`: ESA WorldCover 2021 and CLC+ LULUCF 2023 are always used.\n- AGB differs by orders of magnitude between tiles (young versus old forest); the model reproduces the ranking of\n  pixels within a tile better than the absolute level in a new tile. Check bias per tile in the table above.\n- Climate (AgERA5) is not a predictor of this service: it is on another backend than the 10 m data, so a stand-alone\n  service that only gets an extent cannot use it.\n- Terrain (slope, aspect, TPI, TRI) needs neighbouring DEM cells. The service therefore loads the DEM on an extent\n  enlarged by 0.002 degrees on every side (mode: `graph`), so the border of your\n  requested area has valid terrain values.\n- Pixels with any missing predictor (clouds in all observations of a month, no S1 mosaic) are NaN.\n- Recommended size: one tile at a time (the validation was run per tile); very large extents are not tested.\n\n## Known artifacts\n\nTODO: add example images of artifacts (for example tile borders, cloud-related stripes), see the benchmark area output.\n",
+  "description": "# agb_rf_10m v0.1.0\n\nAbove-ground biomass (AGB) on the 10 m Sentinel-2 grid from a random forest (Sentinel-1/2, terrain, soil moisture, land cover).\n\n## Description\n\nFor the area given in `spatial_extent` and the year given in `year`, the service builds 10 m predictors from July to\nOctober of the **previous** year (`year` 2026 uses July-October 2025, `year` 2021 uses July-October 2020):\n\n- **Sentinel-2 L2A** monthly median of B02, B03, B04, B08 and NDVI (clouds and shadows masked with the SCL dilation mask)\n- **Sentinel-1** global mosaics: VV, VH, VV/VH ratio and RVI, monthly median\n- **Copernicus DEM 30 m**: elevation, slope, aspect, TPI, TRI and gradients (computed on a 30 m UTM grid, resampled to 10 m)\n- **CLMS soil moisture 1 km** (ssm, monthly median), **ESA WorldCover 2021** and **CLMS CLC+ LULUCF 2023**\n\nand applies a random forest regression (scikit-learn, exported to ONNX, run inside the job with onnxruntime) pixel by\npixel. The result is a data cube with one band, `agb`, on the Sentinel-2 10 m grid. The predictor list and order are in\n`feature_names.json` of the model package.\n\n**Parameters**\n- `spatial_extent`: bounding box, EPSG:4326.\n- `year`: integer, the map year. The data are from July-October of `year - 1`. Valid from **2021** (the input\n  datasets start later than that for earlier years) up to the latest year whose July-October is complete. Years outside\n  that range fail with an explanatory message. The model can be run for any such year, for example every 5 years\n  (2021, 2026, ...).\n\n**Output**: a raster data cube (band `agb`). The process does not end with `save_result`, so you choose the format.\n\n## Dependencies\n\nAll input data come from openEO collections of the platform, nothing is uploaded by the user:\n\n| collection | temporal coverage | follows `year` |\n|---|---|---|\n| CLMS_CLCPLUS_LULUCF_INSTANCE_EUROPE_100M_YEARLY_V1 | 2018-01-01 to 2023-12-31 | no (fixed layer) |\n| CLMS_SSM_EUROPE_1KM_DAILY_V1 | 2014-10-04 to open | yes |\n| COPERNICUS_30 | 2010-12-12 to 2015-01-16 | no (fixed layer) |\n| ESA_WORLDCOVER_10M_2021_V2 | 2021-01-01 to 2021-12-31 | no (fixed layer) |\n| SENTINEL1_GLOBAL_MOSAICS | 2020-01-01 to open | yes |\n| SENTINEL2_L2A | 2015-06-27 to open | yes |\n\nTwo files are loaded by the job from public URLs, and are the only external dependencies besides the collections:\nthe trained model `https://github.com/jcortesr/eocm/releases/download/v0.1.0/agb_rf_model.zip` (ONNX, this repository's release) and the ONNX runtime archive\n`https://s3.waw3-1.cloudferro.com/swift/v1/project_dependencies/onnx_deps_python311.zip` (provided by CDSE). They are passed to the job through the default job options of this process\n(`udf-dependency-archives`). If the platform ignores default job options, pass the same `job_options` yourself, as in\nthe example below.\n\n## Performance characteristics\n\nValidation on 327 field points of 6 measured tiles. Leave-one-tile-out means the model predicts a tile it has never seen, which is the situation of the service:\n\n```\n                                n     rmse      mae    bias     r2  spearman\nleave-one-tile-out          327.0  676.655  287.096 -13.823  0.395     0.765\nrandom 5-fold (optimistic)  327.0  645.388  276.951  19.134  0.450     0.793\n```\n\nPer held-out tile:\n\n```\n       n  mean_obs  mean_pred     bias      rmse      mae  rmse_mean_baseline       r2  spearman\ntile                                                                                            \n5     45  1156.268    845.514 -310.754  1160.985  751.977            1408.051   -0.066     0.105\n6     75  1157.476   1248.698   91.222  1088.180  764.606            1445.943    0.004     0.238\n7     28     0.519      7.855    7.336    22.644    7.461             464.903 -674.018     0.078\n9     84     1.416      3.034    1.618     6.500    2.344             570.836  -15.284    -0.075\n19     7     5.644     47.820   42.176    52.391   42.176             429.172 -199.122     0.214\n20    88     1.816     24.380   22.564    49.830   22.671             579.842 -876.562    -0.096\n```\n\nCost: about 5 1 credits per km2.\n\n## Examples\n\n```python\nimport openeo\n\nconn = openeo.connect(\"https://openeofed.dataspace.copernicus.eu\").authenticate_oidc()\ncube = conn.datacube_from_process(\n    \"agb_rf_10m\",\n    namespace=\"https://raw.githubusercontent.com/jcortesr/eocm/refs/heads/main/apex_service/openeo_udp/agb_rf_10m.json\",\n    spatial_extent={\"west\": -2.60, \"south\": 41.80, \"east\": -2.55, \"north\": 41.84, \"crs\": \"EPSG:4326\"},\n    year=2026,                                   # uses July-October 2025\n)\njob = cube.execute_batch(\n    outputfile=\"agb.tif\",\n    job_options={\n    \"udf-dependency-archives\": [\n        \"https://s3.waw3-1.cloudferro.com/swift/v1/project_dependencies/onnx_deps_python311.zip#onnx_deps\",\n        \"https://github.com/jcortesr/eocm/releases/download/v0.1.0/agb_rf_model.zip#onnx_models\"\n    ],\n    \"driver-memory\": \"4g\",\n    \"executor-memory\": \"2g\",\n    \"python-memory\": \"3g\"\n},   # only needed if the platform ignores the defaults\n)\n```\n\nExample output with STAC metadata: TODO (publish the result of one run and link its STAC item).\n\n## Literature\n\n- Breiman, L. (2001). Random Forests. Machine Learning, 45, 5-32.\n- TODO: references for the field data and the predictors.\n\n## Known limitations\n\n- Trained on the measured tiles of one region and one year (July-October 2025). Applying it to other regions,\n  other forest types or other years is extrapolation: the validation above is per unseen tile, but not per year.\n  Differences between two years also contain weather and phenology effects, not only biomass change.\n- The land cover predictors do not change with `year`: ESA WorldCover 2021 and CLC+ LULUCF 2023 are always used.\n- AGB differs by orders of magnitude between tiles (young versus old forest); the model reproduces the ranking of\n  pixels within a tile better than the absolute level in a new tile. Check bias per tile in the table above.\n- Climate (AgERA5) is not a predictor of this service: it is on another backend than the 10 m data, so a stand-alone\n  service that only gets an extent cannot use it.\n- Terrain (slope, aspect, TPI, TRI) needs the neighbouring DEM cell. At the border of your area that cell is not loaded:\n  it is extrapolated linearly from the two outermost DEM cells (30 m). The terrain values of the outermost ~30 m are\n  therefore estimates, accurate on smooth terrain and less so on sharp ridges. Request an area slightly larger than\n  you need if the border matters.\n- Pixels with any missing predictor (clouds in all observations of a month, no S1 mosaic) are NaN.\n- Recommended size: one tile at a time (the validation was run per tile); very large extents are not tested.\n\n## Known artifacts\n\nTODO: describe artifacts seen in the example output, with images.\n",
   "returns": {
     "description": "Raster data cube with one band, agb (above-ground biomass), on the 10 m Sentinel-2 grid.",
     "schema": {
@@ -2754,10 +2670,10 @@
     },
     {
       "name": "year",
-      "description": "Map year, an integer. The service uses the July-October months of the PREVIOUS year (2026 -> July-October 2025). Smallest valid year: 2022.",
+      "description": "Map year, an integer. The service uses the July-October months of the PREVIOUS year (2026 -> July-October 2025). Smallest valid year: 2021.",
       "schema": {
         "type": "integer",
-        "minimum": 2022,
+        "minimum": 2021,
         "examples": [
           2026
         ]

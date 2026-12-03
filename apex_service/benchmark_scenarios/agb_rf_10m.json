@@ -7,7 +7,7 @@
     "process_graph": {
       "agb_rf_10m1": {
         "process_id": "agb_rf_10m",
-        "namespace": "https://raw.github.com/jcortesr/eocm/releases/tag/v0.1.0openeo_udp/agb_rf_10m.json",
+        "namespace": "https://raw.githubusercontent.com/jcortesr/eocm/refs/heads/main/apex_service/openeo_udp/agb_rf_10m.json",
         "arguments": {
           "spatial_extent": {
             "west": -2.90254,

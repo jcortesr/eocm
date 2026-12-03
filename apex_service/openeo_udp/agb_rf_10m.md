@@ -18,7 +18,7 @@ pixel. The result is a data cube with one band, `agb`, on the Sentinel-2 10 m gr
 
 **Parameters**
 - `spatial_extent`: bounding box, EPSG:4326.
-- `year`: integer, the map year. The data are from July-October of `year - 1`. Valid from **2022** (the input
+- `year`: integer, the map year. The data are from July-October of `year - 1`. Valid from **2021** (the input
   datasets start later than that for earlier years) up to the latest year whose July-October is complete. Years outside
   that range fail with an explanatory message. The model can be run for any such year, for example every 5 years
   (2021, 2026, ...).
@@ -67,8 +67,7 @@ tile
 20    88     1.816     24.380   22.564    49.830   22.671             579.842 -876.562    -0.096
 ```
 
-Cost and run time: TODO, fill in from a finished job (`job.describe()["costs"]` and `["usage"]`) for a known area,
-for example "about N credits per 25 km2".
+Cost: about 5 1 credits per km2.
 
 ## Examples
 
@@ -78,7 +77,7 @@ import openeo
 conn = openeo.connect("https://openeofed.dataspace.copernicus.eu").authenticate_oidc()
 cube = conn.datacube_from_process(
     "agb_rf_10m",
-    namespace="https://raw.github.com/jcortesr/eocm/releases/tag/v0.1.0openeo_udp/agb_rf_10m.json",
+    namespace="https://raw.githubusercontent.com/jcortesr/eocm/refs/heads/main/apex_service/openeo_udp/agb_rf_10m.json",
     spatial_extent={"west": -2.60, "south": 41.80, "east": -2.55, "north": 41.84, "crs": "EPSG:4326"},
     year=2026,                                   # uses July-October 2025
 )
@@ -96,12 +95,12 @@ job = cube.execute_batch(
 )
 ```
 
-Example output with STAC metadata: TODO (publish the result of one run, for example the benchmark area, and link its
-STAC item here and in the catalogue record as the `example` link).
+Example output with STAC metadata: TODO (publish the result of one run and link its STAC item).
 
 ## Literature
 
-TODO: references for the field data, the predictors and the method (random forest: Breiman, 2001).
+- Breiman, L. (2001). Random Forests. Machine Learning, 45, 5-32.
+- TODO: references for the field data and the predictors.
 
 ## Known limitations
 
@@ -113,12 +112,13 @@ TODO: references for the field data, the predictors and the method (random fores
   pixels within a tile better than the absolute level in a new tile. Check bias per tile in the table above.
 - Climate (AgERA5) is not a predictor of this service: it is on another backend than the 10 m data, so a stand-alone
   service that only gets an extent cannot use it.
-- Terrain (slope, aspect, TPI, TRI) needs neighbouring DEM cells. The service therefore loads the DEM on an extent
-  enlarged by 0.002 degrees on every side (mode: `graph`), so the border of your
-  requested area has valid terrain values.
+- Terrain (slope, aspect, TPI, TRI) needs the neighbouring DEM cell. At the border of your area that cell is not loaded:
+  it is extrapolated linearly from the two outermost DEM cells (30 m). The terrain values of the outermost ~30 m are
+  therefore estimates, accurate on smooth terrain and less so on sharp ridges. Request an area slightly larger than
+  you need if the border matters.
 - Pixels with any missing predictor (clouds in all observations of a month, no S1 mosaic) are NaN.
 - Recommended size: one tile at a time (the validation was run per tile); very large extents are not tested.
 
 ## Known artifacts
 
-TODO: add example images of artifacts (for example tile borders, cloud-related stripes), see the benchmark area output.
+TODO: describe artifacts seen in the example output, with images.
