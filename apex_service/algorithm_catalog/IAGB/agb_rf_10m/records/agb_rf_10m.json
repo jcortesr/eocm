@@ -2,15 +2,29 @@
   "id": "agb_rf_10m",
   "type": "Feature",
   "properties": {
-    "title": "Above-ground biomass, 10 m, random forest",
-    "description": "Above-ground biomass (AGB) on the 10 m Sentinel-2 grid from a random forest (Sentinel-1/2, terrain, soil moisture, land cover).",
+    "title": "Above-ground biomass, 10 m",
+    "description": "Above-ground biomass (AGB) on the 10 m Sentinel-2 grid, from Sentinel-1 and Sentinel-2.",
     "keywords": [
       "BIOMASS",
       "FORESTS",
       "Sentinel-2",
       "Sentinel-1"
     ],
-    "themes": [],
+    "themes": [
+      {
+        "concepts": [
+          {
+            "id": "Sentinel-1",
+            "url": "https://dataspace.copernicus.eu/explore-data/data-collections/sentinel-data/sentinel-1"
+          },
+          {
+            "id": "Sentinel-2",
+            "url": "https://dataspace.copernicus.eu/data-collections/copernicus-sentinel-data/sentinel-2"
+          }
+        ],
+        "scheme": "https://gcmd.earthdata.nasa.gov/kms/concepts/concept_scheme/sciencekeywords"
+      }
+    ],
     "license": "LicenseRef-IABG-Proprietary",
     "contacts": [
       {
@@ -30,18 +44,18 @@
         "name": "GeoTIFF"
       }
     ],
-    "cost_estimate": 5,
-    "cost_units": "1 credits per km2",
+    "cost_estimate": 0.5,
+    "cost_units": "credits per km2, plus about 14 credits fixed per job",
     "created": "2026-12-03T00:00:00Z",
-    "updated": "2026-12-03T00:00:00Z",
-    "visibility": "public"
+    "updated": "2026-12-07T00:00:00Z",
+    "visibility": "private"
   },
   "links": [
     {
       "rel": "application",
       "type": "application/json",
       "title": "openEO Process Definition (UDP)",
-      "href": "https://raw.githubusercontent.com/jcortesr/eocm/refs/heads/main/apex_service/openeo_udp/agb_rf_10m.json"
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/openeo_udp/agb_rf_10m.json"
     },
     {
       "rel": "service",
@@ -53,7 +67,7 @@
       "rel": "about",
       "type": "text/markdown",
       "title": "Documentation",
-      "href": "https://raw.githubusercontent.com/jcortesr/eocm/refs/heads/main/apex_service/openeo_udp/agb_rf_10m.md"
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/openeo_udp/agb_rf_10m.md"
     },
     {
       "rel": "code",
@@ -65,7 +79,19 @@
       "rel": "example",
       "type": "application/json",
       "title": "Example output (STAC)",
-      "href": "<STAC item URL>"
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/example/agb_rf_10m_item.json"
+    },
+    {
+      "rel": "thumbnail",
+      "type": "image/png",
+      "title": "Thumbnail",
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/images/thumbnail.png"
+    },
+    {
+      "rel": "preview",
+      "type": "image/png",
+      "title": "Example result",
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/images/preview.png"
     },
     {
       "rel": "provider",

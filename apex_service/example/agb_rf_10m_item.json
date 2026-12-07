@@ -1,0 +1,76 @@
+{
+  "type": "Feature",
+  "stac_version": "1.0.0",
+  "stac_extensions": [
+    "https://stac-extensions.github.io/projection/v1.1.0/schema.json"
+  ],
+  "id": "agb_rf_10m_2026_example",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          -2.911086401638568,
+          41.68338725258201
+        ],
+        [
+          -2.8889400822527977,
+          41.68338725258201
+        ],
+        [
+          -2.8889400822527977,
+          41.70556404094229
+        ],
+        [
+          -2.911086401638568,
+          41.70556404094229
+        ],
+        [
+          -2.911086401638568,
+          41.68338725258201
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    -2.911086401638568,
+    41.68338725258201,
+    -2.8889400822527977,
+    41.70556404094229
+  ],
+  "properties": {
+    "title": "Example result of agb_rf_10m, year 2026",
+    "start_datetime": "2026-01-01T00:00:00Z",
+    "end_datetime": "2026-12-31T23:59:59Z",
+    "datetime": null,
+    "proj:shape": [
+      246,
+      184
+    ],
+    "proj:epsg": 32630
+  },
+  "links": [
+    {
+      "rel": "self",
+      "type": "application/json",
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/example/agb_rf_10m_item.json"
+    }
+  ],
+  "assets": {
+    "agb": {
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/example/agb_rf_10m_2026.tif",
+      "type": "image/tiff; application=geotiff",
+      "title": "AGB, 10 m",
+      "roles": [
+        "data"
+      ]
+    },
+    "thumbnail": {
+      "href": "https://raw.githubusercontent.com/jcortesr/eocm/v0.1.1/apex_service/images/thumbnail.png",
+      "type": "image/png",
+      "roles": [
+        "thumbnail"
+      ]
+    }
+  }
+}
