@@ -2670,7 +2670,7 @@
     },
     {
       "name": "year",
-      "description": "Map year, an integer. The service uses the July-October months of the PREVIOUS year (2026 -> July-October 2025). Smallest valid year: 2021.",
+      "description": "Map year, an integer. Valid from 2021 onwards.",
       "schema": {
         "type": "integer",
         "minimum": 2021,
